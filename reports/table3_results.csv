@@ -1,0 +1,8 @@
+model,features,split,accuracy,macro_f1
+Dummy,simple,group,0.157,0.04
+LogReg,simple,group,0.341,0.246
+RandomForest,simple,group,0.414,0.298
+RandomForest,simple,random,0.878,0.87
+LogReg,rich,group,0.426,0.333
+RandomForest,rich,group,0.472,0.352
+RandomForest,rich,random,0.614,0.519
