@@ -1,4 +1,4 @@
 model,no_pca_acc,no_pca_f1,pca95_acc,pca95_f1
 LogReg,0.4247,0.3382,0.3976,0.3076
-RandomForest (tuned),0.4722,0.3891,0.4433,0.3481
-SVM (tuned),0.4588,0.3707,0.4577,0.3664
+RandomForest (tuned),0.4646,0.3833,0.4297,0.3364
+SVM (tuned),0.4682,0.3757,0.4617,0.3658
