@@ -1,0 +1,7 @@
+removed_group,n_features,accuracy,macro_f1,delta_macro_f1,delta_10splits_mean,delta_10splits_std
+None (all features),108,0.468,0.384,0.0,0.0,0.0
+Statistical,52,0.456,0.38,-0.004,-0.011,0.006
+"Variation (jerk, zero-crossing)",92,0.466,0.382,-0.002,-0.003,0.004
+Frequency (FFT),76,0.449,0.371,-0.013,-0.006,0.003
+Magnitude channels,82,0.467,0.385,0.001,-0.0,0.003
+Euler (roll/pitch variation),104,0.46,0.377,-0.007,-0.002,0.004
