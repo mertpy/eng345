@@ -61,10 +61,10 @@ Data files are **not stored in this repository**. Download `X_train.csv` and `y_
 
 ## Key Findings
 
-1. **Random cross-validation is misleading.** Neighbouring series from the same session leak into train and test, inflating accuracy (e.g. Random Forest, simple features: **0.878** random vs **0.414** grouped).
+1. **Random cross-validation is misleading.** Neighbouring series from the same session leak into train and test, inflating accuracy (e.g. Random Forest, simple features: **0.873** random vs **0.414** grouped).
 2. **Absolute orientation identifies the session, not the surface.** Adding it boosts random-split accuracy (0.606 → 0.854) but *hurts* grouped accuracy (0.467 → 0.447). It is therefore deliberately excluded from the features.
-3. **Engineered features help on unseen sessions**: Random Forest macro-F1 improves from 0.298 (simple) to 0.352 (rich) under `GroupKFold`.
-4. Generalising to unseen sessions remains hard (≈ 47 % accuracy vs 15.7 % majority baseline), mainly because of overlapping classes and few sessions per class.
+3. **Engineered features help on unseen sessions**: Random Forest macro-F1 improves from 0.288 (simple) to 0.384 (rich) under `GroupKFold`.
+4. Generalising to unseen sessions remains hard (≈ 47 % accuracy vs 11.1 % majority baseline), mainly because of overlapping classes and few sessions per class.
 
 ## Repository Structure
 
@@ -76,8 +76,11 @@ Data files are **not stored in this repository**. Download `X_train.csv` and `y_
 │   ├── 03_modeling.ipynb         # Baselines, tuning, feature importance
 │   └── 04_session_voting.ipynb   # Majority vote per recording session
 ├── src/
+│   ├── data_processing.py        # Raw files to features.csv
 │   ├── features.py               # Feature extraction functions
 │   ├── models.py                 # Model definitions and search spaces
+│   ├── ablation.py               # Effect of removing feature groups
+│   ├── tsne_plots.py             # t-SNE figures
 │   └── evaluation.py             # GroupKFold evaluation and nested tuning
 ├── docs/
 │   └── data_dictionary.md        # Description of all columns and features
@@ -120,7 +123,7 @@ raw rows (128 per series)
 - **`GroupKFold` (5 folds) by `group_id`** – the primary, leakage-free metric (test sessions are never seen in training).
 - `StratifiedKFold` (random split) – reported only to demonstrate the leakage effect.
 - Metrics: accuracy and **macro-F1** (important due to class imbalance).
-- Models: Dummy (most frequent), Logistic Regression (with `StandardScaler`), Random Forest (300 trees, `class_weight="balanced"`). Random state fixed at 42.
+- Models: Dummy (most frequent), Logistic Regression (with `StandardScaler`), Random Forest (300 trees, `class_weight="balanced"`), SVM (RBF kernel). Random state fixed at 42.
 - "Simple" features = mean/std/min/max of each raw channel (40 features); "rich" = the 108 engineered features.
 
 ## Results
@@ -129,13 +132,13 @@ From [`reports/table3_results.csv`](reports/table3_results.csv):
 
 | Model | Features | Split | Accuracy | Macro-F1 |
 |---|---|---|---:|---:|
-| Dummy | simple | group | 0.157 | 0.040 |
-| LogReg | simple | group | 0.341 | 0.246 |
-| RandomForest | simple | group | 0.414 | 0.298 |
-| LogReg | rich | group | 0.426 | 0.333 |
-| **RandomForest** | **rich** | **group** | **0.472** | **0.352** |
-| RandomForest | simple | random | 0.878 | 0.870 |
-| RandomForest | rich | random | 0.614 | 0.519 |
+| Dummy | simple | group | 0.111 | 0.034 |
+| LogReg | simple | group | 0.320 | 0.221 |
+| RandomForest | simple | group | 0.414 | 0.288 |
+| LogReg | rich | group | 0.425 | 0.338 |
+| **RandomForest** | **rich** | **group** | **0.468** | **0.384** |
+| RandomForest | simple | random | 0.873 | 0.863 |
+| RandomForest | rich | random | 0.607 | 0.573 |
 
 ![Random vs group split](reports/figures/fig7_split_compare.png)
 
@@ -143,21 +146,34 @@ From [`reports/table3_results.csv`](reports/table3_results.csv):
 
 | Surface | Precision | Recall | F1 | Support |
 |---|---:|---:|---:|---:|
-| carpet | 0.06 | 0.02 | 0.03 | 189 |
-| concrete | 0.43 | 0.58 | 0.49 | 779 |
-| fine_concrete | 0.07 | 0.02 | 0.03 | 363 |
+| carpet | 0.15 | 0.12 | 0.13 | 189 |
+| concrete | 0.45 | 0.36 | 0.40 | 779 |
+| fine_concrete | 0.22 | 0.16 | 0.18 | 363 |
 | hard_tiles | 0.00 | 0.00 | 0.00 | 21 |
-| hard_tiles_large_space | 0.52 | 0.40 | 0.45 | 308 |
-| soft_pvc | 0.53 | 0.74 | 0.62 | 732 |
-| soft_tiles | 0.66 | 0.74 | 0.70 | 297 |
-| tiled | 0.33 | 0.32 | 0.33 | 514 |
-| wood | 0.56 | 0.48 | 0.52 | 607 |
+| hard_tiles_large_space | 0.46 | 0.41 | 0.43 | 308 |
+| soft_pvc | 0.59 | 0.67 | 0.63 | 732 |
+| soft_tiles | 0.67 | 0.84 | 0.74 | 297 |
+| tiled | 0.33 | 0.49 | 0.40 | 514 |
+| wood | 0.56 | 0.52 | 0.54 | 607 |
 
 Full report: [`reports/classification_report.txt`](reports/classification_report.txt).
 
 ![Confusion matrix](reports/figures/fig6_confusion.png)
 
 `soft_tiles`, `soft_pvc` and `wood` are recognised best; `carpet`, `fine_concrete` and the extremely rare `hard_tiles` are essentially missed on unseen sessions.
+
+### Random Forest vs. SVM
+
+Mean ± std of 10 GroupKFold splits (108 features):
+
+| Model | Accuracy | Macro-F1 |
+|---|---:|---:|
+| **Random Forest** | 0.467 ± 0.011 | **0.374 ± 0.010** |
+| Random Forest, tuned | 0.460 ± 0.013 | 0.371 ± 0.010 |
+| SVM | 0.422 ± 0.013 | 0.356 ± 0.012 |
+| SVM, tuned | 0.475 ± 0.018 | 0.369 ± 0.012 |
+
+The two models are very close. We use the default Random Forest as the main model, because it has the best macro-F1 and needs no tuning. PCA lowered the macro-F1 of all models, and no single feature group is essential (`reports/table5_ablation.csv`).
 
 ### Session voting
 
@@ -177,7 +193,8 @@ pip install -r requirements.txt
 ```
 
 1. Download `X_train.csv` and `y_train.csv` from [Kaggle](https://www.kaggle.com/c/career-con-2019/data) into `data/raw/`.
-2. Run the notebooks **in order** from the `notebooks/` directory:
+2. Build the feature table: `python src/data_processing.py`
+3. Run the notebooks **in order** from the `notebooks/` directory:
    1. `01_exploration.ipynb` – dataset statistics and figures
    2. `02_preprocessing.ipynb` – builds `data/processed/features.csv` (108 features + `series_id`, `group_id`, `surface`)
    3. `03_modeling.ipynb` – trains/evaluates models, writes `reports/` outputs
