@@ -68,6 +68,7 @@ Data files are **not stored in this repository**. Download `X_train.csv` and `y_
 
 ## Repository Structure
 
+```
 .
 ├── notebooks/
 │   ├── 01_exploration.ipynb      # EDA: statistics, figures 1–3, data quality
@@ -85,6 +86,7 @@ Data files are **not stored in this repository**. Download `X_train.csv` and `y_
 ├── data/                         # (git-ignored) raw/ and processed/ data
 ├── requirements.txt
 └── README.md
+```
 
 ## Method
 
