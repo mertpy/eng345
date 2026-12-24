@@ -68,21 +68,23 @@ Data files are **not stored in this repository**. Download `X_train.csv` and `y_
 
 ## Repository Structure
 
-```
 .
 ├── notebooks/
-│   ├── 01_exploration.ipynb     # EDA: statistics, figures 1–3, data quality
-│   ├── 02_preprocessing.ipynb   # Feature engineering, figures 4–5, PCA
-│   └── 03_modeling.ipynb        # Baseline & Random Forest models, figures 6–7
+│   ├── 01_exploration.ipynb      # EDA: statistics, figures 1–3, data quality
+│   ├── 02_preprocessing.ipynb    # Feature engineering, figures 4–5, PCA
+│   ├── 03_modeling.ipynb         # Baselines, tuning, feature importance
+│   └── 04_session_voting.ipynb   # Majority vote per recording session
 ├── src/
-│   └── features.py              # Preprocessing & feature extraction functions
-├── reports/
-│   ├── figures/                 # Generated figures (fig1 … fig7)
-│   ├── table3_results.csv       # Model comparison table
-│   └── classification_report.txt# Per-class metrics of the best model
-├── data/                        # (git-ignored) raw/ and processed/ data
+│   ├── features.py               # Feature extraction functions
+│   ├── models.py                 # Model definitions and search spaces
+│   └── evaluation.py             # GroupKFold evaluation and nested tuning
+├── docs/
+│   └── data_dictionary.md        # Description of all columns and features
+├── models/saved_models/          # Saved model
+├── reports/                      # Result tables and figures
+├── data/                         # (git-ignored) raw/ and processed/ data
+├── requirements.txt
 └── README.md
-```
 
 ## Method
 
@@ -155,12 +157,21 @@ Full report: [`reports/classification_report.txt`](reports/classification_report
 
 `soft_tiles`, `soft_pvc` and `wood` are recognised best; `carpet`, `fine_concrete` and the extremely rare `hard_tiles` are essentially missed on unseen sessions.
 
+### Session voting
+
+All series of a session share one surface, so their predictions can be combined
+by majority vote (Random Forest, mean ± std of 10 GroupKFold splits):
+
+| Prediction for | Accuracy | Macro-F1 |
+|---|---:|---:|
+| Single series | 0.467 ± 0.011 | 0.374 ± 0.010 |
+| Whole session (vote) | 0.615 ± 0.016 | 0.463 ± 0.032 |
+
+
 ## Getting Started
 
-**Requirements:** Python 3 with `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`, `jupyter`.
-
 ```bash
-pip install numpy pandas scipy scikit-learn matplotlib jupyter
+pip install -r requirements.txt
 ```
 
 1. Download `X_train.csv` and `y_train.csv` from [Kaggle](https://www.kaggle.com/c/career-con-2019/data) into `data/raw/`.
@@ -168,6 +179,7 @@ pip install numpy pandas scipy scikit-learn matplotlib jupyter
    1. `01_exploration.ipynb` – dataset statistics and figures
    2. `02_preprocessing.ipynb` – builds `data/processed/features.csv` (108 features + `series_id`, `group_id`, `surface`)
    3. `03_modeling.ipynb` – trains/evaluates models, writes `reports/` outputs
+   4. `04_session_voting.ipynb` – majority vote per session
 
 To use the feature extraction directly:
 
